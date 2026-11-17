@@ -112,6 +112,12 @@ type TimeColType struct {
 var timeCols []TimeColType
 var timeCols2 []TimeColType
 
+/*
+type MatchCols struct {
+	SheetName
+}
+*/
+
 func PrintPretty(inObj any) {
 	prettyObj, err := json.MarshalIndent(inObj, "", " ")
 	if err != nil {
@@ -130,6 +136,8 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 	var dateEntryRec DateEntryType
 
 	//fmt.Println("ReadCol cell = " + targetCell)
+	fmt.Println("ReadCol - sheet : " + sheet)
+	fmt.Println("ReadCol - cell : " + targetCell)
 
 	col, row, err := excelize.CellNameToCoordinates(targetCell)
 	if err != nil {
@@ -158,7 +166,8 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 		cellDate = cellMaster
 	}
 	//get date value
-	cellDateVal, err := f.GetCellValue(sheet, cellDate)
+	cellDateVal, err := f.GetCellValue(sheet, cellDate, excelize.Options{RawCellValue: true})
+	//cellDateVal, err := f.GetCellValue(sheet, cellDate)
 	if err != nil {
 		fmt.Println("Error getting date value")
 		fmt.Println(err)
@@ -169,6 +178,7 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 		fmt.Println("Date =")
 		fmt.Println(cellDateVal)
 	*/
+
 	dateStrFormatted, err2 := createDateStr(cellDateVal)
 	if err2 != nil {
 		fmt.Println("Error converting date")
@@ -253,9 +263,8 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 				cellIsBlank = true
 			}
 
-			/*
-				fmt.Printf("-- cell: %s value: |%s| IsBlank: %v\n", cellLookup, cellActVal, cellIsBlank)
-			*/
+			//RPB-Debug
+			//fmt.Printf("-- cell: %s value: |%s| IsBlank: %v\n", cellLookup, cellActVal, cellIsBlank)
 
 			// check the style
 			styleID, err := f.GetCellStyle(sheet, cellLookup)
@@ -275,9 +284,10 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 			if style.Fill.Type != "" {
 				colors := style.Fill.Color
 				cellFillColor = fmt.Sprintf("%v", colors)
-				if cellFillColor != "[FFFFFF]" {
+				if cellFillColor != "[FFFFFF]" && cellFillColor != "[]" {
 					cellIsFreeColor = false
 				}
+				//RPB-Debug
 				//fmt.Printf("%s on %s color: %s is free: %v\n", cellLookup, sheet, cellFillColor, cellIsFreeColor)
 			}
 
@@ -406,48 +416,76 @@ func createDateStr(dateIn string) (*string, error) {
 	// split the date coming from the XLS into a correct string
 	outVal := ""
 
-	tempString1 := strings.TrimLeft(dateIn, " ")
-	tempString1 = strings.TrimRight(tempString1, " ")
-	if tempString1 == "" {
-		//fmt.Println("Empty date")
-		outVal = ""
-		return &outVal, nil
+	var dateInFix string
+
+	// Parse the string to float64
+	if len(dateIn) > 10 {
+		dateInFix = dateIn[:10]
 	} else {
-		dateParts := strings.Split(tempString1, " ")
+		dateInFix = dateIn
+	}
+	excelSerial, err := strconv.ParseFloat(dateInFix, 64)
+	if err != nil {
+		log.Println("createDateStr - parseFloat of : /" + dateIn + "/")
+		log.Fatal(err)
+	}
 
-		//fmt.Println("date parts:")
-		//fmt.Println(dateIn)
-		//fmt.Println(tempString1)
-		//fmt.Println(dateParts)
-		//fmt.Println(dateParts[0])
-		//fmt.Println(dateParts[1])
+	parsedTime, err := excelize.ExcelDateToTime(excelSerial, false)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-		monthStr := dateParts[0]
-		dayStr := dateParts[1]
+	dateFullStr := parsedTime.Format("2006-01-02")
 
-		t, err := time.Parse("January", monthStr)
-		if err != nil {
-			fmt.Println("... error on full name ...")
-			t2, err12 := time.Parse("Jan", monthStr)
-			if err12 != nil {
-				fmt.Println("... error on short name also")
+	//dateFullStr := fmt.Sprintf("%02d/%02d/%4s", monthVal, dayVal, yearStr)
+	outVal = dateFullStr
+	return &outVal, nil
+
+	/*
+
+		tempString1 := strings.TrimLeft(dateIn, " ")
+		tempString1 = strings.TrimRight(tempString1, " ")
+		if tempString1 == "" {
+			//fmt.Println("Empty date")
+			outVal = ""
+			return &outVal, nil
+		} else {
+			dateParts := strings.Split(tempString1, " ")
+
+			//fmt.Println("date parts:")
+			//fmt.Println(dateIn)
+			//fmt.Println(tempString1)
+			//fmt.Println(dateParts)
+			//fmt.Println(dateParts[0])
+			//fmt.Println(dateParts[1])
+
+			monthStr := dateParts[0]
+			dayStr := dateParts[1]
+
+			t, err := time.Parse("January", monthStr)
+			if err != nil {
+				//fmt.Println("... error on full name ...")
+				t2, err12 := time.Parse("Jan", monthStr)
+				if err12 != nil {
+					fmt.Println("... error on short name also")
+					return nil, err
+				}
+				t = t2
+			}
+
+			monthVal := t.Month()
+			dayVal, err := strconv.Atoi(dayStr)
+			if err != nil {
+				fmt.Println("Error converting date string to int")
+				fmt.Println(err)
 				return nil, err
 			}
-			t = t2
+			yearStr := time.Now().Format("2006")
+			dateFullStr := fmt.Sprintf("%02d/%02d/%4s", monthVal, dayVal, yearStr)
+			outVal = dateFullStr
+			return &outVal, nil
 		}
-
-		monthVal := t.Month()
-		dayVal, err := strconv.Atoi(dayStr)
-		if err != nil {
-			fmt.Println("Error converting date string to int")
-			fmt.Println(err)
-			return nil, err
-		}
-		yearStr := time.Now().Format("2006")
-		dateFullStr := fmt.Sprintf("%02d/%02d/%4s", monthVal, dayVal, yearStr)
-		outVal = dateFullStr
-		return &outVal, nil
-	}
+	*/
 }
 
 func waitKeyPress() {
@@ -487,8 +525,329 @@ func readCSV(url string) {
 	}
 }
 
-func readXLSX(url string) {
-	// read XLSX
+func readXLSX(url string) (*excelize.File, error) {
+	// read XLSX file
+	fmt.Println("-----------------------------------")
+	fmt.Println("XLSX file")
+	resp, err := http.Get(url)
+	if err != nil {
+		fmt.Println("Error in http Get")
+		panic(err)
+	}
+	defer resp.Body.Close()
+
+	fmt.Println("Status Code = " + strconv.Itoa(resp.StatusCode))
+	if resp.StatusCode != http.StatusOK {
+		fmt.Println("Status error code")
+		panic(fmt.Sprintf("unexpected status code: %d", resp.StatusCode))
+	}
+
+	// Stream the response body directly into Excelize
+	f, err := excelize.OpenReader(resp.Body) //orig
+	if f == nil {
+		fmt.Println("OpenReader is returning nil")
+		return nil, nil
+	}
+
+	if err != nil {
+		fmt.Println("Error2 in readXLSX = ", err)
+		return nil, nil
+	}
+
+	/*
+		defer func() {
+			if err := f.Close(); err != nil {
+				fmt.Println(err)
+			}
+		}()
+	*/
+
+	return f, nil
+}
+
+func readSheets(url string) (*excelize.File, []string, error) {
+	// open XLSX and then read the sheets
+
+	f, err1 := readXLSX(url)
+	if err1 != nil {
+		fmt.Println("Error calling readXLSX")
+		fmt.Println(err1)
+		return nil, nil, err1
+	}
+
+	// Get all sheets (tabs) names
+	sheets := f.GetSheetList()
+	if len(sheets) == 0 {
+		panic("no sheets found")
+	}
+
+	return f, sheets, nil
+} // read Sheets
+
+func PrintTimesCol(timeColRecIn TimeColType) {
+	fmt.Println("Print column format")
+	timeCol := timeColRecIn
+	fmt.Println("Tab num:  " + strconv.Itoa(timeCol.TabNum))
+	fmt.Println("Tab name: " + timeCol.TabName)
+	fmt.Println("Field:    " + timeCol.ColName)
+
+	// loop thru all the date entries
+	printHeadStr := StrPrnDateHeading1()
+	for _, dateEntry := range timeCol.DateEntries {
+		printHeadStr = printHeadStr + StrPrnDateHeading2(dateEntry.DateStrFormatted)
+	}
+	fmt.Println(printHeadStr) //heading string at the top
+	printTitles := StrPrnDateTitles(timeCol.DateEntries[0])
+	printDataLine := ""
+	// have left side of line, now need to loop thru the time values (rows)
+	for row, _ := range timeCol.DateEntries[0].TimeEntries {
+		printDataLine = fmt.Sprintf("%02d-", row) + printTitles[row] + " "
+		//loop thru all of the dates
+		for _, dateEntry := range timeCol.DateEntries {
+			// ToDo: have another one for the desired row only
+			printDataRecs := StrPrnDateEntryRec(dateEntry) //it's doing all of them everytime
+			printDataLine = printDataLine + printDataRecs[row]
+		}
+		fmt.Println(printDataLine)
+	}
+	fmt.Println("-------------------------------------------------------------------------------------------------")
+}
+
+func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
+	//read all the times in column w/ matching date
+
+	// first split the venName into two parts
+	inStr1, inStr2, found := strings.Cut(venMame, "-")
+	if !found {
+		fmt.Println("Bad vendor name, no '-'")
+		return nil
+	}
+
+	srchSheetName := strings.ToLower(strings.TrimRight(strings.TrimLeft(inStr1, " "), " "))
+	srchColName := strings.ToLower(strings.TrimRight(strings.TrimLeft(inStr2, " "), " "))
+
+	fmt.Println("Will search on:")
+	fmt.Println(srchSheetName)
+	fmt.Println(srchColName)
+
+	//first split
+	f, sheets, err1 := readSheets(url)
+	if err1 != nil {
+		fmt.Println("readTimesCol - error calling readSheets")
+		return nil
+	}
+
+	// look for all sheets that match
+	var foundDatesVal []string
+	var foundDatesCol []string
+	var foundColName string
+	foundShtName := ""
+	foundShtNum := -1
+	foundShtCol := false //found sheet and col
+	for sheetNum, sheet := range sheets {
+		srchCurrName := strings.ToLower(sheet)
+		if strings.Contains(srchCurrName, srchSheetName) || strings.Contains(srchSheetName, srchCurrName) {
+			//it is a match
+			foundShtName = sheet //orig sheet name
+			foundShtNum = sheetNum
+			fmt.Println("Sheet name match : " + foundShtName)
+
+			// now search thru all of the column names to see if there is a match
+			//now find the column
+			var tempColNames []string //resets for every sheet whereas the timeColRec does not
+
+			cellColName_p1 := 'C'
+			cellColName_p2 := '3'
+			cellColName := string(cellColName_p1) + string(cellColName_p2)
+			cellColNameCol, _, err3 := excelize.CellNameToCoordinates(cellColName)
+			if err3 != nil {
+				fmt.Println("Converting cell col name")
+				fmt.Println(err3)
+				return nil
+			}
+
+			// loop thru all the column headings
+			// stop when there is a blank
+			colLp := true
+
+			for colLp {
+				//get the column name
+				cellColName, _ := excelize.CoordinatesToCellName(cellColNameCol, 3)
+				//fmt.Println("searching : " + cellColName)
+				cellValue, err := f.GetCellValue(foundShtName, cellColName)
+				if err != nil {
+					fmt.Println("Error getting cell value for cell col name")
+					fmt.Printf("|%s|", cellColName)
+					fmt.Println(err)
+					return nil
+				}
+				currSearchColName := strings.ToLower(strings.TrimRight(cellValue, " "))
+				if currSearchColName == "" {
+					//last column on sheet
+					colLp = false
+					break
+				}
+
+				// check if it exists already
+				newCol := false
+				for _, tempColName := range tempColNames {
+					if strings.ToLower(tempColName) == currSearchColName {
+						newCol = true
+						break
+					}
+				}
+				if newCol == false {
+					//have not found then create a new record
+					// now, store to array to store
+					tempColNames = append(tempColNames, currSearchColName)
+				}
+
+				//check if it matches the inputted field
+				compStr := strings.ToLower(currSearchColName)
+				if strings.Contains(compStr, srchColName) || strings.Contains(srchColName, compStr) {
+					foundColName = srchColName
+					//does the column name contain the search
+					fmt.Println("Column name match : " + foundColName)
+					foundDatesCol = append(foundDatesCol, cellColName)
+
+					dateCellName, _ := excelize.CoordinatesToCellName(cellColNameCol, 2)
+
+					//is the cell merged
+					isMerged, cellMaster, err := FindMasterCell(f, foundShtName, dateCellName)
+					if err != nil {
+						fmt.Println("Error FindMasterCell")
+						fmt.Println(err)
+						return nil
+					}
+					cellDate := dateCellName
+					if isMerged {
+						//fmt.Print("merged cell = ")
+						//fmt.Println(cellMaster)
+						cellDate = cellMaster
+					}
+					//get date value
+					//cellDateVal, err := f.GetCellValue(foundShtName, cellDate)
+					//cellDateVal, err := f.GetCellFormula(foundShtName, cellDate)
+					cellDateVal, err := f.GetCellValue(foundShtName, cellDate, excelize.Options{RawCellValue: true})
+					if err != nil {
+						fmt.Println("Error getting date value")
+						fmt.Println(err)
+						return nil
+					}
+					// Parse the string to float64
+					excelSerial, err := strconv.ParseFloat(cellDateVal, 64)
+					if err != nil {
+						log.Fatal(err)
+					}
+
+					parsedTime, err := excelize.ExcelDateToTime(excelSerial, false)
+					if err != nil {
+						log.Fatal(err)
+					}
+
+					dateStr := parsedTime.Format("2006-01-02")
+					// store the date val
+					foundDatesVal = append(foundDatesVal, dateStr)
+					foundShtCol = true
+					//RPB-Debug
+					//fmt.Println("Debug - BOTH matched")
+					//have to keep looping thru for all of the dates
+					//break
+				} //there is a match on col name
+
+				cellColNameCol++
+				//RPB-Debug
+				//fmt.Println("Debug - at column loop")
+			} //column loop
+			//RPB-Debug
+			//fmt.Println("Debug - after column loop")
+		} //match on sheet name
+		//RPB-Debug
+		//fmt.Println("Debug - after If statement, before loop")
+		if foundShtCol {
+			//if both matched then exit the sheets loop too
+			break
+		}
+	} //sheets loop
+	//RPB-Debug
+	//fmt.Println("Debug - out of sheets loop")
+
+	if foundShtNum == -1 {
+		fmt.Println("readTimesCol - no sheet name match")
+		return nil
+	} else {
+		//fmt.Println("-- Sheet name match : " + foundShtName)
+		if !foundShtCol {
+			fmt.Println("Matched on sheet name but no match on column name")
+		}
+	}
+
+	inpFmt := "01/02/2006"
+	outFmt := "2006-01-02"
+	dateInParsed, err3 := time.Parse(inpFmt, dateIn)
+	if err3 != nil {
+		fmt.Println("readTimesCol - converting date in")
+		fmt.Println(err3)
+		return nil
+	}
+
+	dateCompFormatted := dateInParsed.Format(outFmt)
+
+	// print the results
+	fmt.Println("Results found:")
+	fmt.Println(foundDatesVal)
+	fmt.Println(foundDatesCol)
+	fmt.Println(foundShtName)
+	fmt.Println("Compare to : ")
+	fmt.Println(dateCompFormatted)
+
+	//loop thru and find the match
+	dmatchRecNum := -1
+	for dateValRecNum, dateValRec := range foundDatesVal {
+		if dateValRec == dateCompFormatted {
+			dmatchRecNum = dateValRecNum
+			break
+		}
+	}
+	if dmatchRecNum == -1 {
+		fmt.Println("no matching date record")
+		return nil
+	}
+
+	fmt.Println(foundDatesCol[dmatchRecNum])
+	cellColNameCol2, _, err3 := excelize.CellNameToCoordinates(foundDatesCol[dmatchRecNum])
+	if err3 != nil {
+		fmt.Println("Converting cell col name")
+		fmt.Println(err3)
+		return nil
+	}
+
+	//now read a column
+	var dateEntryRec DateEntryType
+	cellColName3, _ := excelize.CoordinatesToCellName(cellColNameCol2, 2)
+	fmt.Println("Read cell data from : " + cellColName3)
+	fmt.Println("Debug --- Reading columns :")
+	fmt.Println(foundShtName)
+	fmt.Println(cellColName3)
+	dateEntryReadIn, _ := ReadCol(f, foundShtName, cellColName3)
+	dateEntryRec = *dateEntryReadIn
+
+	// create the time col type record
+	timeColRecRead := TimeColType{
+		TabNum:  foundShtNum,
+		TabName: foundShtName,
+		ColName: foundColName,
+	}
+
+	timeColRecRead.DateEntries = append(timeColRecRead.DateEntries, dateEntryRec)
+
+	//fmt.Println("data EntryRec : ")
+	//PrintPretty(dateEntryRec)
+	return &timeColRecRead
+}
+
+func readXLSX_full(url string) {
+	// read the full XLSX
 
 	//find the correct sheet by search by name
 	//read sheet
@@ -518,7 +877,7 @@ func readXLSX(url string) {
 	if f == nil {
 		fmt.Println("OpenReader is returning nil")
 	}
-	fmt.Println("Error2 = ")
+	fmt.Println("Error2 = ", err)
 
 	defer func() {
 		if err := f.Close(); err != nil {
@@ -675,336 +1034,6 @@ func readXLSX(url string) {
 	}
 }
 
-/*
-// backup of the old function
-func readXLSX_backup(url string) {
-	// read XLSX
-
-	//find the correct sheet by search by name
-	//read sheet
-	//read merged cells
-	//get count of columns
-	//check row 1
-
-
-	fmt.Println("-----------------------------------")
-	fmt.Println("XLSX file")
-	resp, err := http.Get(url)
-	if err != nil {
-		fmt.Println("Error in http Get")
-		panic(err)
-	}
-	defer resp.Body.Close()
-
-	fmt.Println("Status Code = " + strconv.Itoa(resp.StatusCode))
-	if resp.StatusCode != http.StatusOK {
-		fmt.Println("Status error code")
-		panic(fmt.Sprintf("unexpected status code: %d", resp.StatusCode))
-	}
-
-	// 4. Convert bytes to string and print
-
-	// Stream the response body directly into Excelize
-	f, err := excelize.OpenReader(resp.Body) //orig
-	if f == nil {
-		fmt.Println("OpenReader is returning nil")
-	}
-	fmt.Println("Error2 = ")
-
-	defer func() {
-		if err := f.Close(); err != nil {
-			fmt.Println(err)
-		}
-	}()
-
-	// Get all sheets (tabs) names
-	sheets := f.GetSheetList()
-	if len(sheets) == 0 {
-		panic("no sheets found")
-	}
-
-	fmt.Println("Sheets : ")
-	for rec, sheet := range sheets {
-		sheetCleanUp := strings.ReplaceAll(sheet, "\u0026 ", "& ")
-		//sheets[rec] = sheetCleanUp
-		fileShtTabs = append(fileShtTabs, sheetCleanUp)
-		fmt.Println("  " + strconv.Itoa(rec) + " = " + sheetCleanUp)
-	}
-
-	fmt.Println(fileShtTabs)
-	waitKeyPress()
-
-	//get all the date records
-	var allDateRecs []DateEntryType
-	//try to fill in the data now
-	for sheetNum, sheet := range sheets {
-		var tempColNames []string //resets for every sheet whereas the timeColRec does not
-
-		cellSearch_p1 := 'C'
-		cellSearch_p2 := '3'
-
-		// loop thru all the column headings
-		// stop when there is a duplicate
-		continLp := true
-		for continLp {
-			cellSearch := string(cellSearch_p1) + string(cellSearch_p2)
-			fmt.Println("searching : " + cellSearch)
-
-			cellValue, err := f.GetCellValue(sheet, cellSearch)
-			if err != nil {
-				fmt.Println("Error getting cell value")
-				fmt.Println(err)
-				return
-			}
-			searchColName := strings.ToLower(strings.TrimRight(cellValue, " "))
-
-			// check if it exists already
-			foundCol := false
-			for _, tempColName := range tempColNames {
-				fmt.Println()
-				if strings.ToLower(tempColName) == searchColName {
-					foundCol = true
-					break
-				}
-			}
-
-			if foundCol == false {
-				//have not found then create a new record
-				// now, store to array to store
-				var timeEntries []TimeEntryType
-				sheetCleanUp := strings.ReplaceAll(sheet, "\u0026 ", "& ")
-
-				//get the date and create a date record
-				cellDate_p1 := 'C'
-				cellDate_p2 := '2'
-				cellSearch := string(cellDate_p1) + string(cellDate_p2)
-
-				// call the function now
-				//is the cell merged
-				isMerged, cellMaster, err := FindMasterCell(f, sheet, cellSearch)
-				if err != nil {
-					fmt.Println("Error FindMasterCell")
-					fmt.Println(err)
-					return
-				}
-				cellDate := cellSearch
-				if isMerged {
-					fmt.Print("merged cell = ")
-					fmt.Println(cellMaster)
-					cellDate = cellMaster
-				}
-				//get date value
-				cellDateVal, err := f.GetCellValue(sheet, cellDate)
-				if err != nil {
-					fmt.Println("Error getting date value")
-					fmt.Println(err)
-					return
-				}
-
-				//find the time entries
-				var dateEntryRec DateEntryType
-				var dateEntryRead DateEntryType
-				continTimLp := true
-				cellTim_p1 := "A"
-				cellTim_p2_val := 4
-				for continTimLp {
-					cellTim_p2 := strings.TrimLeft(strconv.Itoa(int(cellTim_p2_val)), "")
-					cellSearch := string(cellTim_p1) + string(cellTim_p2)
-					//is the cell merged
-					isMerged, cellMaster, err := FindMasterCell(f, sheet, cellSearch)
-					if err != nil {
-						fmt.Println("Error FindMasterCell")
-						fmt.Println(err)
-						return
-					}
-
-					cellLookup := cellSearch
-					if isMerged {
-						cellLookup = cellMaster
-					}
-					//check if the time value not blank
-					cellValue, err := f.GetCellValue(sheet, cellLookup)
-					if err != nil {
-						fmt.Println("Error getting cell value")
-						fmt.Println(err)
-						return
-					}
-					fmt.Println(cellLookup + " = " + cellValue)
-					if (strings.TrimRight(cellValue, " ")) == "" {
-						fmt.Println("End search")
-						continTimLp = false
-					} else {
-						//not time cell blank so there are time slots
-
-						//check if the time slot is free
-						cellAct_p1 := "C" //second part is the same row as time above
-						cellAct := string(cellAct_p1) + string(cellTim_p2)
-
-						//is the cell merged
-						isMerged, cellMaster, err := FindMasterCell(f, sheet, cellAct)
-						if err != nil {
-							fmt.Println("Error FindMasterCell for cellAct")
-							fmt.Println(err)
-							return
-						}
-
-						cellLookup := cellAct
-						if isMerged {
-							cellLookup = cellMaster
-						}
-
-						cellActVal, err := f.GetCellValue(sheet, cellLookup)
-						if err != nil {
-							fmt.Println("Error getting cell value for activity")
-							fmt.Println(err)
-							return
-						}
-
-						cellIsBlank := false
-						if strings.TrimLeft(strings.TrimRight(cellActVal, " "), " ") == "" {
-							cellIsBlank = true
-						}
-
-						fmt.Printf("-- cell value: |%s| IsBlank: %v\n", cellActVal, cellIsBlank)
-
-						//check the style
-						styleID, err := f.GetCellStyle(sheet, cellLookup)
-						if err != nil {
-							fmt.Println("Error getting cell style ID for activity")
-							fmt.Println(err)
-						}
-						// 2. Get style definition (available in excelize v2.8.0+)
-						style, err := f.GetStyle(styleID)
-						if err != nil || style == nil {
-							fmt.Println("Error getting cell style for activity")
-							fmt.Println(err)
-						}
-						// 3. Check fill color
-						cellFillColor := ""
-						cellIsFreeColor := true
-						if style.Fill.Type != "" {
-							colors := style.Fill.Color
-							cellFillColor = fmt.Sprintf("%v", colors)
-							if cellFillColor != "[FFFFFF]" {
-								cellIsFreeColor = false
-							}
-							fmt.Printf("%s on %s color: %s is free: %v\n", cellLookup, sheet, cellFillColor, cellIsFreeColor)
-							//fmt.Printf("  %s has fill color: %v (Pattern: %d) = '%s' \n", cell, colors, style.Fill.Pattern, cellValue)
-						}
-
-						cellIsFree := false
-						if cellIsBlank && cellIsFreeColor {
-							cellIsFree = true
-							fmt.Println("-- cell is free")
-						}
-
-						timeValString := strings.TrimLeft(cellValue, " ")
-						timeValString = strings.TrimRight(timeValString, " ")
-						timeValString = strings.ReplaceAll(timeValString, " ", "")
-						timeEntryRec := TimeEntryType{
-							TimeStr: timeValString,
-							IsFree:  cellIsFree,
-						}
-						timeEntries = append(timeEntries, timeEntryRec)
-						dateEntryRec = DateEntryType{
-							DateStrOrig: cellDateVal,
-							TimeEntries: timeEntries,
-						}
-						allDateRecs = append(allDateRecs, dateEntryRec)
-
-						//**read a column
-						dateEntryReadIn, _ := ReadCol(f, sheet, cellAct_p1+"2")
-						dateEntryRead = *dateEntryReadIn
-					}
-
-					cellTim_p2_val++
-				} //stepping thru all of the rows
-
-				timeColRec := TimeColType{
-					TabNum:      sheetNum,
-					TabName:     sheetCleanUp,
-					ColName:     searchColName,
-					DateEntries: dateEntryRec,
-				}
-				// append a the record
-				timeCols = append(timeCols, timeColRec)
-				tempColNames = append(tempColNames, searchColName)
-
-
-					dateOrigStr := dateEntryRead.DateStrOrig
-					dateStrFormatted, err2 := createDateStr(dateOrigStr)
-					if err2 != nil {
-						fmt.Println("Error converting date")
-						return
-					}
-					dateEntryRead.DateStrFormatted = *dateStrFormatted
-
-				timeColRecRead := TimeColType{
-					TabNum:      sheetNum,
-					TabName:     sheet,
-					ColName:     searchColName,
-					DateEntries: dateEntryRead,
-				}
-				// append a the record
-				timeCols2 = append(timeCols2, timeColRecRead)
-
-			} else {
-				//there was a duplicate so stop
-				continLp = false
-			}
-			cellSearch_p1++
-		}
-
-	}
-
-
-	waitKeyPress()
-
-	fmt.Println("Tabs:")
-	fmt.Println(fileShtTabs)
-	fmt.Println("Column names:")
-	fmt.Println(timeCols)
-	timeColsPretty, err := json.MarshalIndent(timeCols, "", " ")
-	if err != nil {
-		fmt.Println("Error marshalling:", err)
-	}
-	fmt.Println(string(timeColsPretty))
-	waitKeyPress()
-
-	//now iterate thru the sheets
-	sheetName := sheets[1]
-
-	// set certain values to blank
-	cellCoords := []string{"C6", "D6", "E6", "F6", "AE9", "AP10", "AE10", "AM9", "AN9", "AO9", "AP9", "AQ9", "AQ10", "C4", "D4"}
-	cellTextVal := "TEST"
-	for _, cellCoord := range cellCoords {
-		f.SetCellValue(sheetName, cellCoord, cellTextVal)
-	}
-
-	waitKeyPress()
-	fmt.Println("Column print")
-	dateEntryRec := timeCols2[1].DateEntries
-	colTitles := StrPrnDateTitles(dateEntryRec)
-	colValues := StrPrnDateEntryRec(dateEntryRec)
-
-	// combine into one string
-	var outStrValues []string
-	for recNum, colTitleRec := range colTitles {
-		tempStr := fmt.Sprintf("%2s-%s=%s", strconv.Itoa(recNum), colTitleRec, colValues[recNum])
-		outStrValues = append(outStrValues, tempStr)
-	}
-
-	//print headings
-	headStr := StrPrnDateHeading(dateEntryRec.DateStrFormatted)
-	fmt.Println(headStr)
-	// print out values
-	for _, outStr := range outStrValues {
-		fmt.Println(outStr)
-	}
-
-}
-*/
-
 func main() {
 	fmt.Println("App started.")
 	waitKeyPress()
@@ -1061,5 +1090,42 @@ func main() {
 
 	//create the url for XLSX export
 	urlXLSX := fileExportParse + "/export?format=xlsx"
-	readXLSX(urlXLSX)
+
+	scanner := bufio.NewScanner(os.Stdin)
+	fmt.Print("1=print all 2=simul API : ")
+	menuCmd := ""
+	if scanner.Scan() {
+		input := scanner.Text()
+		menuCmd = input
+	}
+
+	if menuCmd == "1" {
+		readXLSX_full(urlXLSX)
+	} else {
+		vendNameStr := validVenName[1]
+
+		fmt.Print("Venue name : ")
+		venNameEntered := ""
+		if scanner.Scan() {
+			input := scanner.Text()
+			venNameEntered = input
+		}
+		vendNameStr = venNameEntered
+
+		fmt.Println("/" + vendNameStr + "/")
+		fmt.Println(len(vendNameStr))
+
+		fmt.Print("Date : ")
+		dateEntered := ""
+		if scanner.Scan() {
+			input := scanner.Text()
+			dateEntered = input
+		}
+		dateEnteredStr := dateEntered
+
+		// timeColRec := readTimesCol(urlXLSX, vendNameStr, "11/18/2026")
+		timeColRec := readTimesCol(urlXLSX, vendNameStr, dateEnteredStr)
+		PrintTimesCol(*timeColRec)
+	}
+
 }
