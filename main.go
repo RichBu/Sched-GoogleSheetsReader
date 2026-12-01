@@ -6,12 +6,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+
+	//"html/template"
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
 	"strings"
 	"time"
 
+	"SchedGoogleSheetsReader/platform/authenticator"
+	"SchedGoogleSheetsReader/platform/router"
+
+	"github.com/joho/godotenv"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -426,7 +433,7 @@ func createDateStr(dateIn string) (*string, error) {
 	}
 	excelSerial, err := strconv.ParseFloat(dateInFix, 64)
 	if err != nil {
-		log.Println("createDateStr - parseFloat of : /" + dateIn + "/")
+		slog.Info("createDateStr - parseFloat of : /" + dateIn + "/")
 		log.Fatal(err)
 	}
 
@@ -1035,11 +1042,53 @@ func readXLSX_full(url string) {
 }
 
 func main() {
-	fmt.Println("App started.")
+	// default set to INFO level
+	logLevel := slog.LevelInfo
+
+	// Switch to DEBUG if an environment variable is set (e.g., DEBUG=true ./myapp)
+	if os.Getenv("DEBUG") == "true" {
+		logLevel = slog.LevelDebug
+	}
+
+	// Configure the default logger with the chosen level
+	opts := &slog.HandlerOptions{Level: logLevel}
+	logger := slog.New(slog.NewTextHandler(os.Stdout, opts))
+	slog.SetDefault(logger)
+
+	slog.Info("started backend")
+	if err := godotenv.Load(); err != nil {
+		slog.Error("Failed to load the env vars: %v", err)
+		os.Exit(1)
+	}
+
+	slog.Info("Starting authenticator")
+	auth, err := authenticator.New()
+	if err != nil {
+		log.Fatalf("Failed to initialize the authenticator: %v", err)
+	}
+	slog.Info("Authenticator started")
+
+	//Test the postgres passwords
+	var pgUser = os.Getenv("POSTGRES_USER")
+	if pgUser == "" {
+		//bad user
+		log.Fatal("bad postgres user (empty)")
+	} else {
+		slog.Info("postgres user = ", pgUser)
+	}
+
+	slog.Info("rev : ", "2026-11-30")
+	rtr := router.New(auth)
+
+	log.Print("Server listening on http://localhost:5021/")
+	if err := http.ListenAndServe("0.0.0.0:5021", rtr); err != nil {
+		log.Fatalf("There was an error with the http server: %v", err)
+	}
+
+	slog.Info("Reading an online Google Spreadsheet")
+	slog.Info("")
+	slog.Info("Full file name : " + fileFullName)
 	waitKeyPress()
-	fmt.Println("Reading an online Google Spreadsheet")
-	fmt.Println("")
-	fmt.Println("Full file name : " + fileFullName)
 
 	//split the full name into the spreadsheet ID
 	splitStart := "/d/"
@@ -1048,45 +1097,48 @@ func main() {
 	//need to cut the //docs
 	_, afterDocs, found := strings.Cut(fileFullName, "//docs")
 	if !found {
-		fmt.Println("Can not find //docs")
+		log.Fatal("Can not find //docs")
 		return
 	}
 
 	//cut at start
 	_, afterStart, found := strings.Cut(afterDocs, splitStart)
 	if !found {
-		fmt.Println("Can not find start delimiter")
+		log.Fatal("Can not find start delimiter")
 		return
 	}
 
 	//cut the end
 	fileIDparse, _, found := strings.Cut(afterStart, splitEnd)
 	if !found {
-		fmt.Println("ending delimiter not found")
+		log.Fatal("ending delimiter not found")
 		return
 	}
 	fileID = fileIDparse
-	fmt.Println("File ID        : " + fileID)
+	slog.Info("File ID        : " + fileID)
 
 	//cut the /edit
 	fileExportParse, _, found := strings.Cut(fileFullName, "/edit")
 	if !found {
-		fmt.Println("ending /edit not found")
+		log.Fatal("ending /edit not found")
 		return
 	}
-	fmt.Println("File w/o edit  : " + fileExportParse)
+	slog.Info("File w/o edit  : " + fileExportParse)
 
 	fileID = fileExportParse + "/export?format=csv"
 
 	//url := fmt.Sprintf("https://google.com", fileID)
 	url := fileID
-	fmt.Println("File url       : " + url)
+	slog.Info("File url       : " + url)
 
-	fmt.Println(" ")
-	fmt.Println("CVS File ...")
+	cvsOption := false
+	if cvsOption {
+		fmt.Println(" ")
+		fmt.Println("CVS File ...")
 
-	// read the CSV export
-	//readCSV(url)
+		// read the CSV export
+		readCSV(url)
+	}
 
 	//create the url for XLSX export
 	urlXLSX := fileExportParse + "/export?format=xlsx"
