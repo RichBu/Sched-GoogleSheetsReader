@@ -107,6 +107,7 @@ type TimeColType struct {
 	TabName     string          `json:"tabname"`
 	ColName     string          `json:"colname"`
 	DateEntries []DateEntryType `json:"dateentries"`
+	FaultDesc   string          `json:"faultdesc"`
 }
 
 var timeCols []TimeColType
