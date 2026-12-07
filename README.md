@@ -25,6 +25,7 @@ this is for venues at U of C. Working on routes for search by venue id and seari
 http://localhost:5021/venue_uc/search?ven_name="Stagg - Tennis Court" &date="12/10/2026"
 
 # Object returned
+```
 type TimeColType struct {
 	TabNum      int             `json:"tabnum"`
 	TabName     string          `json:"tabname"`
@@ -42,6 +43,8 @@ type TimeEntryType struct {
 	TimeStr string `json:"time"`
 	IsFree  bool   `json:"isfree"`
 }
+
+```
 
 # Timing
 As of 12/06/206 the average time to open the google spreadsheet and then parse for one day is 1.13S
