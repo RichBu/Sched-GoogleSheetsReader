@@ -13,7 +13,29 @@ as of 12/6/2026, the route working is:
 
 this is for venues at U of C. Working on routes for search by venue id and searing database for the venue name
  
- 
+## hardcoded venue names
+this venue names will return the requested dates
+```
+var validVenName = []string{
+	"Stagg - Turf Field",
+	"Stagg - Track",
+	"Stagg - Tennis Court",
+	"Campus South Field",
+	"Ratner - Competition Gym",
+	"Ratner - Auxillary Gym",
+	"Ratner - Dance Studio",
+	"HCFH Upper Level - Track",
+	"HCFH Upper Level - Court 1",
+	"HCFH Upper Level - Court 2",
+	"HCFH Upper Level - Court 3",
+	"HCFH Upper Level - Court 4",
+	"HCFH - Martial Arts Room",
+	"HCFH - Multi-purpose Room",
+	"HCFH Upper Level - Balcony",
+}
+```
+
+
 ## Start up 
 1. Download the repo
 2. at command prompt:  go mod tidy
