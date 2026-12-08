@@ -1085,6 +1085,8 @@ func main() {
 		log.Fatalf("There was an error with the http server: %v", err)
 	}
 
+	// this is where the routines stops because the web servr blocks
+	// if want to use command line then comment out the web server code above
 	slog.Info("Reading an online Google Spreadsheet")
 	slog.Info("")
 	slog.Info("Full file name : " + fileFullName)

@@ -46,6 +46,7 @@ func New(auth *authenticator.Authenticator) *gin.Engine {
 	router.GET("/venuetest", samplevenues.Handler)
 	router.GET("/venue_uc", venue_uc.Handler)
 	router.GET("/venue_uc/search", venue_uc.Handler_Search)
+	router.GET("/venue_uc/dates", venue_uc.Handler_Dates)
 
 	//new routes to be api/v1
 	baseRoute := "/api/v1"

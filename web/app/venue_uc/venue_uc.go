@@ -91,6 +91,17 @@ var fileID string
 var fileWithExport string
 var fileShtTabs []string
 
+type DateEntryOnlyType struct {
+	// just the date when requesting dates from the spreadsheet
+	DateStrOrig      string `json:"dateorig"`
+	DateStrFormatted string `json:"dateformatted"`
+}
+
+type DatesFoundType struct {
+	// when requesting dates from the spreadsheet
+	DateEntries []DateEntryOnlyType `json:"dateentries"`
+}
+
 type TimeEntryType struct {
 	TimeStr string `json:"time"`
 	IsFree  bool   `json:"isfree"`
@@ -800,7 +811,205 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 	//fmt.Println("data EntryRec : ")
 	//PrintPretty(dateEntryRec)
 	return &timeColRecRead
-}
+} // readTimesCol
+
+func readDates(url string, venMame string) *DatesFoundType {
+	//read all the dates for a venue
+	// inpFmt := "01/02/2006"
+	outFmt := "2006-01-02"
+
+	// first split the venName into two parts
+	inStr1, inStr2, found := strings.Cut(venMame, "-")
+	if !found {
+		slog.Debug("Bad vendor name, no '-'")
+		return nil
+	}
+
+	srchSheetName := strings.ToLower(strings.TrimRight(strings.TrimLeft(inStr1, " "), " "))
+	srchColName := strings.ToLower(strings.TrimRight(strings.TrimLeft(inStr2, " "), " "))
+
+	slog.Debug("Will search on:")
+	slog.Debug(srchSheetName)
+	slog.Debug(srchColName)
+
+	//first split
+	f, sheets, err1 := readSheets(url)
+	if err1 != nil {
+		slog.Error("readTimesCol - error calling readSheets")
+		return nil
+	}
+
+	// look for all sheets that match
+	var foundDatesVal []string
+	var foundDatesCol []string
+	var foundColName string
+	var dateEntryOnly []DateEntryOnlyType
+
+	foundShtName := ""
+	foundShtNum := -1
+	foundShtCol := false //found sheet and col
+	for sheetNum, sheet := range sheets {
+		srchCurrName := strings.ToLower(sheet)
+		if strings.Contains(srchCurrName, srchSheetName) || strings.Contains(srchSheetName, srchCurrName) {
+			//it is a match
+			foundShtName = sheet //orig sheet name
+			foundShtNum = sheetNum
+			slog.Debug("Sheet name match : " + foundShtName)
+
+			// now search thru all of the column names to see if there is a match
+			//now find the column
+			var tempColNames []string //resets for every sheet whereas the timeColRec does not
+
+			cellColName_p1 := 'C'
+			cellColName_p2 := '3'
+			cellColName := string(cellColName_p1) + string(cellColName_p2)
+			cellColNameCol, _, err3 := excelize.CellNameToCoordinates(cellColName)
+			if err3 != nil {
+				slog.Error("Converting cell col name", "error", err3)
+				return nil
+			}
+
+			// loop thru all the column headings
+			// stop when there is a blank
+			colLp := true
+
+			for colLp {
+				//get the column name
+				cellColName, _ := excelize.CoordinatesToCellName(cellColNameCol, 3)
+				//fmt.Println("searching : " + cellColName)
+				cellValue, err := f.GetCellValue(foundShtName, cellColName)
+				if err != nil {
+					slog.Error("Error getting cell value for cell col name")
+					slog.Error("|%s|", cellColName)
+					slog.Error("", "error", err)
+					return nil
+				}
+				currSearchColName := strings.ToLower(strings.TrimRight(cellValue, " "))
+				if currSearchColName == "" {
+					//last column on sheet
+					colLp = false
+					break
+				}
+
+				// check if it exists already
+				newCol := false
+				for _, tempColName := range tempColNames {
+					if strings.ToLower(tempColName) == currSearchColName {
+						newCol = true
+						break
+					}
+				}
+				if newCol == false {
+					//have not found then create a new record
+					// now, store to array to store
+					tempColNames = append(tempColNames, currSearchColName)
+				}
+
+				//check if it matches the inputted field
+				compStr := strings.ToLower(currSearchColName)
+
+				if strings.Contains(compStr, srchColName) || strings.Contains(srchColName, compStr) {
+					// either the sent in string is a substring of string found or
+					// the other way around where string found is substring of
+					foundColName = srchColName
+					//does the column name contain the search
+					slog.Debug("Column name match : " + foundColName)
+					foundDatesCol = append(foundDatesCol, cellColName)
+
+					dateCellName, _ := excelize.CoordinatesToCellName(cellColNameCol, 2)
+
+					//is the cell merged
+					isMerged, cellMaster, err := FindMasterCell(f, foundShtName, dateCellName)
+					if err != nil {
+						slog.Error("Error FindMasterCell", "error", err)
+						return nil
+					}
+					cellDate := dateCellName
+					if isMerged {
+						//fmt.Print("merged cell = ")
+						//fmt.Println(cellMaster)
+						cellDate = cellMaster
+					}
+					//get date value
+					//cellDateVal, err := f.GetCellValue(foundShtName, cellDate)
+					//cellDateVal, err := f.GetCellFormula(foundShtName, cellDate)
+					cellDateVal, err := f.GetCellValue(foundShtName, cellDate, excelize.Options{RawCellValue: true})
+					if err != nil {
+						slog.Error("Error getting date value", "error", err)
+						return nil
+					}
+					// Parse the string to float64
+					excelSerial, err := strconv.ParseFloat(cellDateVal, 64)
+					if err != nil {
+						log.Fatal(err)
+					}
+
+					parsedTime, err := excelize.ExcelDateToTime(excelSerial, false)
+					if err != nil {
+						log.Fatal(err)
+					}
+
+					cellDateStr := parsedTime.Format(outFmt)
+					// store the date val
+					foundDatesVal = append(foundDatesVal, cellDateStr)
+					foundShtCol = true
+
+					dateEntry := DateEntryOnlyType{
+						DateStrOrig:      cellDateVal,
+						DateStrFormatted: cellDateStr,
+					}
+
+					dateEntryOnly = append(dateEntryOnly, dateEntry)
+					//RPB-Debug
+					//fmt.Println("Debug - BOTH matched")
+					//have to keep looping thru for all of the dates
+					//break
+				} //there is a match on col name
+
+				cellColNameCol++
+				//RPB-Debug
+				//fmt.Println("Debug - at column loop")
+			} //column loop
+			//RPB-Debug
+			//fmt.Println("Debug - after column loop")
+		} //match on sheet name
+		//RPB-Debug
+		//fmt.Println("Debug - after If statement, before loop")
+
+		/* for read dates, need to go thru all of the sheet
+		if foundShtCol {
+			//if both matched then exit the sheets loop too
+			break
+		}
+		*/
+	} //sheets loop
+	//RPB-Debug
+	//fmt.Println("Debug - out of sheets loop")
+
+	if foundShtNum == -1 {
+		slog.Error("readTimesCol - no sheet name match")
+		return nil
+	} else {
+		//fmt.Println("-- Sheet name match : " + foundShtName)
+		if !foundShtCol {
+			slog.Error("Matched on sheet name but no match on column name")
+		}
+	}
+
+	// print the results
+	slog.Debug("Results found:")
+	slog.Debug("Dates found val", "dates", foundDatesVal)
+	slog.Debug("Dates found col", "datescol", foundDatesCol)
+	slog.Debug("Sheet names found", "sheets", foundShtName)
+
+	// now just need to save the array as field in output rec
+	datesFound := DatesFoundType{
+		DateEntries: dateEntryOnly,
+	}
+	//fmt.Println("data EntryRec : ")
+	//PrintPretty(dateEntryRec)
+	return &datesFound
+} // readDates
 
 func readXLSX_full(url string) {
 	// read the full XLSX
@@ -1068,4 +1277,80 @@ func Handler_Search(ctx *gin.Context) {
 
 	//ctx.String(http.StatusOK, "search uv venues\n")
 	ctx.JSON(http.StatusOK, timeColRec)
-}
+} // Handler_Search
+
+// Handler for search uc venues page.
+func Handler_Dates(ctx *gin.Context) {
+	slog.Info("Reading an online Google Spreadsheet - Dates")
+	//venName := ctx.Param("ven_name")
+	//dateSearch := ctx.Param("date")
+
+	venName := ctx.Query("ven_name")
+	dateSearch := ctx.Query("date")
+
+	slog.Info("Venue name parm: " + venName)
+	slog.Info("")
+	slog.Info("Full file name : " + fileFullName)
+
+	//strip out all of the double quotes
+	venName = strings.ReplaceAll(venName, "\"", "")
+	dateSearch = strings.ReplaceAll(dateSearch, "\"", "")
+
+	//split the full name into the spreadsheet ID
+	splitStart := "/d/"
+	splitEnd := "/edit"
+
+	//need to cut the //docs
+	_, afterDocs, found := strings.Cut(fileFullName, "//docs")
+	if !found {
+		log.Fatal("Can not find //docs")
+		return
+	}
+
+	//cut at start
+	_, afterStart, found := strings.Cut(afterDocs, splitStart)
+	if !found {
+		log.Fatal("Can not find start delimiter")
+		return
+	}
+
+	//cut the end
+	fileIDparse, _, found := strings.Cut(afterStart, splitEnd)
+	if !found {
+		log.Fatal("ending delimiter not found")
+		return
+	}
+	fileID = fileIDparse
+	slog.Info("File ID        : " + fileID)
+
+	//cut the /edit
+	fileExportParse, _, found := strings.Cut(fileFullName, "/edit")
+	if !found {
+		log.Fatal("ending /edit not found")
+		return
+	}
+	slog.Info("File w/o edit  : " + fileExportParse)
+
+	fileID = fileExportParse + "/export?format=csv"
+
+	//url := fmt.Sprintf("https://google.com", fileID)
+	url := fileID
+	slog.Info("File url       : " + url)
+
+	//create the url for XLSX export
+	urlXLSX := fileExportParse + "/export?format=xlsx"
+	vendNameStr := validVenName[1]
+
+	vendNameStr = venName //param sent in
+
+	dateEnteredStr := ""
+	dateEnteredStr = dateSearch
+	fmt.Print("--" + dateEnteredStr + "--")
+
+	// timeColRec := readTimesCol(urlXLSX, vendNameStr, "11/18/2026")
+	datesFound := readDates(urlXLSX, vendNameStr)
+	//PrintTimesCol(*timeColRec)
+
+	//ctx.String(http.StatusOK, "search uv venues\n")
+	ctx.JSON(http.StatusOK, datesFound)
+} // Handler_Dates

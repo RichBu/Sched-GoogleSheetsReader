@@ -45,6 +45,8 @@ var validVenName = []string{
 ## Sample url's to test
 1. in a tab in visual studio or your browser try:
 http://localhost:5021/venue_uc/search?ven_name="Stagg - Tennis Court" &date="12/10/2026"
+2. for dates
+http://localhost:5021/venue_uc/dates?ven_name="Stagg - Tennis Court"
 
 # Object returned
 ```
