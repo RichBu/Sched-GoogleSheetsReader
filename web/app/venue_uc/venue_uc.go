@@ -150,7 +150,7 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 	}
 
 	// call the function now
-	//is the cell merged
+	// is the cell merged
 	isMerged, cellMaster, err := FindMasterCell(f, sheet, cellSearch)
 	if err != nil {
 		fmt.Println("Error FindMasterCell")
@@ -159,8 +159,6 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 	}
 	cellDate := cellSearch
 	if isMerged {
-		//fmt.Print("merged cell = ")
-		//fmt.Println(cellMaster)
 		cellDate = cellMaster
 	}
 	//get date value
@@ -172,11 +170,6 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 		return nil, err
 	}
 
-	/*
-		fmt.Println("Date =")
-		fmt.Println(cellDateVal)
-	*/
-
 	dateStrFormatted, err2 := createDateStr(cellDateVal)
 	if err2 != nil {
 		fmt.Println("Error converting date")
@@ -184,12 +177,6 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 		return nil, err2
 	}
 	lastDate = *dateStrFormatted
-
-	/*
-		fmt.Println("-- Cell Date --")
-		fmt.Println(cellDate)
-		fmt.Println(cellDateVal)
-	*/
 
 	//find the time entries
 	continTimLp := true
@@ -261,9 +248,6 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 				cellIsBlank = true
 			}
 
-			//RPB-Debug
-			//fmt.Printf("-- cell: %s value: |%s| IsBlank: %v\n", cellLookup, cellActVal, cellIsBlank)
-
 			// check the style
 			styleID, err := f.GetCellStyle(sheet, cellLookup)
 			if err != nil {
@@ -285,8 +269,6 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 				if cellFillColor != "[FFFFFF]" && cellFillColor != "[]" {
 					cellIsFreeColor = false
 				}
-				//RPB-Debug
-				//fmt.Printf("%s on %s color: %s is free: %v\n", cellLookup, sheet, cellFillColor, cellIsFreeColor)
 			}
 
 			cellIsFree := false
@@ -314,12 +296,6 @@ func ReadCol(f *excelize.File, sheet string, targetCell string) (*DateEntryType,
 		DateStrFormatted: lastDate,
 		TimeEntries:      timeEntries,
 	}
-
-	/*
-		fmt.Println("---- dataEntryRec object ----")
-		PrintPretty((dateEntryRec))
-		waitKeyPress()
-	*/
 
 	return &dateEntryRec, nil
 }
@@ -434,56 +410,9 @@ func createDateStr(dateIn string) (*string, error) {
 	}
 
 	dateFullStr := parsedTime.Format("2006-01-02")
-
-	//dateFullStr := fmt.Sprintf("%02d/%02d/%4s", monthVal, dayVal, yearStr)
 	outVal = dateFullStr
 	return &outVal, nil
 
-	/*
-
-		tempString1 := strings.TrimLeft(dateIn, " ")
-		tempString1 = strings.TrimRight(tempString1, " ")
-		if tempString1 == "" {
-			//fmt.Println("Empty date")
-			outVal = ""
-			return &outVal, nil
-		} else {
-			dateParts := strings.Split(tempString1, " ")
-
-			//fmt.Println("date parts:")
-			//fmt.Println(dateIn)
-			//fmt.Println(tempString1)
-			//fmt.Println(dateParts)
-			//fmt.Println(dateParts[0])
-			//fmt.Println(dateParts[1])
-
-			monthStr := dateParts[0]
-			dayStr := dateParts[1]
-
-			t, err := time.Parse("January", monthStr)
-			if err != nil {
-				//fmt.Println("... error on full name ...")
-				t2, err12 := time.Parse("Jan", monthStr)
-				if err12 != nil {
-					fmt.Println("... error on short name also")
-					return nil, err
-				}
-				t = t2
-			}
-
-			monthVal := t.Month()
-			dayVal, err := strconv.Atoi(dayStr)
-			if err != nil {
-				fmt.Println("Error converting date string to int")
-				fmt.Println(err)
-				return nil, err
-			}
-			yearStr := time.Now().Format("2006")
-			dateFullStr := fmt.Sprintf("%02d/%02d/%4s", monthVal, dayVal, yearStr)
-			outVal = dateFullStr
-			return &outVal, nil
-		}
-	*/
 }
 
 func waitKeyPress() {
@@ -691,13 +620,8 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 					}
 					cellDate := dateCellName
 					if isMerged {
-						//fmt.Print("merged cell = ")
-						//fmt.Println(cellMaster)
 						cellDate = cellMaster
 					}
-					//get date value
-					//cellDateVal, err := f.GetCellValue(foundShtName, cellDate)
-					//cellDateVal, err := f.GetCellFormula(foundShtName, cellDate)
 					cellDateVal, err := f.GetCellValue(foundShtName, cellDate, excelize.Options{RawCellValue: true})
 					if err != nil {
 						slog.Error("Error getting date value", "error", err)
@@ -718,21 +642,11 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 					// store the date val
 					foundDatesVal = append(foundDatesVal, dateStr)
 					foundShtCol = true
-					//RPB-Debug
-					//fmt.Println("Debug - BOTH matched")
-					//have to keep looping thru for all of the dates
-					//break
 				} //there is a match on col name
 
 				cellColNameCol++
-				//RPB-Debug
-				//fmt.Println("Debug - at column loop")
 			} //column loop
-			//RPB-Debug
-			//fmt.Println("Debug - after column loop")
 		} //match on sheet name
-		//RPB-Debug
-		//fmt.Println("Debug - after If statement, before loop")
 		if foundShtCol {
 			//if both matched then exit the sheets loop too
 			break
@@ -808,8 +722,6 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 
 	timeColRecRead.DateEntries = append(timeColRecRead.DateEntries, dateEntryRec)
 
-	//fmt.Println("data EntryRec : ")
-	//PrintPretty(dateEntryRec)
 	return &timeColRecRead
 } // readTimesCol
 
@@ -876,7 +788,6 @@ func readDates(url string, venMame string) *DatesFoundType {
 			for colLp {
 				//get the column name
 				cellColName, _ := excelize.CoordinatesToCellName(cellColNameCol, 3)
-				//fmt.Println("searching : " + cellColName)
 				cellValue, err := f.GetCellValue(foundShtName, cellColName)
 				if err != nil {
 					slog.Error("Error getting cell value for cell col name")
@@ -926,13 +837,8 @@ func readDates(url string, venMame string) *DatesFoundType {
 					}
 					cellDate := dateCellName
 					if isMerged {
-						//fmt.Print("merged cell = ")
-						//fmt.Println(cellMaster)
 						cellDate = cellMaster
 					}
-					//get date value
-					//cellDateVal, err := f.GetCellValue(foundShtName, cellDate)
-					//cellDateVal, err := f.GetCellFormula(foundShtName, cellDate)
 					cellDateVal, err := f.GetCellValue(foundShtName, cellDate, excelize.Options{RawCellValue: true})
 					if err != nil {
 						slog.Error("Error getting date value", "error", err)
@@ -960,31 +866,12 @@ func readDates(url string, venMame string) *DatesFoundType {
 					}
 
 					dateEntryOnly = append(dateEntryOnly, dateEntry)
-					//RPB-Debug
-					//fmt.Println("Debug - BOTH matched")
-					//have to keep looping thru for all of the dates
-					//break
 				} //there is a match on col name
 
 				cellColNameCol++
-				//RPB-Debug
-				//fmt.Println("Debug - at column loop")
 			} //column loop
-			//RPB-Debug
-			//fmt.Println("Debug - after column loop")
 		} //match on sheet name
-		//RPB-Debug
-		//fmt.Println("Debug - after If statement, before loop")
-
-		/* for read dates, need to go thru all of the sheet
-		if foundShtCol {
-			//if both matched then exit the sheets loop too
-			break
-		}
-		*/
 	} //sheets loop
-	//RPB-Debug
-	//fmt.Println("Debug - out of sheets loop")
 
 	if foundShtNum == -1 {
 		slog.Error("readTimesCol - no sheet name match")
@@ -1006,8 +893,6 @@ func readDates(url string, venMame string) *DatesFoundType {
 	datesFound := DatesFoundType{
 		DateEntries: dateEntryOnly,
 	}
-	//fmt.Println("data EntryRec : ")
-	//PrintPretty(dateEntryRec)
 	return &datesFound
 } // readDates
 
@@ -1285,15 +1170,15 @@ func Handler_Dates(ctx *gin.Context) {
 	//venName := ctx.Param("ven_name")
 	//dateSearch := ctx.Param("date")
 
-	venName := ctx.Query("ven_name")
+	venNameIn := ctx.Query("ven_name")
 	dateSearch := ctx.Query("date")
 
-	slog.Info("Venue name parm: " + venName)
+	slog.Info("Venue name parm: " + venNameIn)
 	slog.Info("")
 	slog.Info("Full file name : " + fileFullName)
 
 	//strip out all of the double quotes
-	venName = strings.ReplaceAll(venName, "\"", "")
+	venNameIn = strings.ReplaceAll(venNameIn, "\"", "")
 	dateSearch = strings.ReplaceAll(dateSearch, "\"", "")
 
 	//split the full name into the spreadsheet ID
@@ -1339,9 +1224,10 @@ func Handler_Dates(ctx *gin.Context) {
 
 	//create the url for XLSX export
 	urlXLSX := fileExportParse + "/export?format=xlsx"
+	//search for venue name
 	vendNameStr := validVenName[1]
 
-	vendNameStr = venName //param sent in
+	vendNameStr = venNameIn //param sent in
 
 	dateEnteredStr := ""
 	dateEnteredStr = dateSearch
@@ -1354,3 +1240,6 @@ func Handler_Dates(ctx *gin.Context) {
 	//ctx.String(http.StatusOK, "search uv venues\n")
 	ctx.JSON(http.StatusOK, datesFound)
 } // Handler_Dates
+
+// to add
+// search venue id is
