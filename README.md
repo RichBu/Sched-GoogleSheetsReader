@@ -15,14 +15,13 @@ as of 12/9/2026, the routes working are:
 give the free dates for a venue
 need to pass the venue id
 this route then returns all the dates where free times are available 
-/venue_uc/free-dates?ven-id=""
+`/venue_uc/free-dates?ven-id=""`
 
 ### free-times
 give the free times for a specific day
 need to pass the venue id and the date where times 
-/venue_uc/free-times?ven-id=""&date=""
+`/venue_uc/free-times?ven-id=""&date=""`
 
- 
 ## hardcoded venue names
 this venue names will return the requested dates.
 only used in the CLI version of the program
