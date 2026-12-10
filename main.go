@@ -24,23 +24,6 @@ import (
 
 var fileFullName string = "https://docs.google.com/spreadsheets/d/15m0IGXTTWvHp71oFVmnbmRnbfsA__wYP6j9HrqotfGY/edit?gid=1360672913#gid=1360672913"
 
-var validVenId = []string{
-	"1",
-	"2",
-	"3",
-	"4",
-	"5",
-	"6",
-	"7",
-	"8",
-	"9",
-	"10",
-	"11",
-	"12",
-	"13",
-	"14",
-	"15",
-}
 var validVenName = []string{
 	"Stagg - Turf Field",
 	"Stagg - Track",
@@ -57,40 +40,6 @@ var validVenName = []string{
 	"HCFH - Martial Arts Room",
 	"HCFH - Multi-purpose Room",
 	"HCFH Upper Level - Balcony",
-}
-var validVenTab = []string{
-	"Stagg Turf Field, Track & Tenni",
-	"Stagg Turf Field, Track & Tenni",
-	"Stagg Turf Field, Track & Tenni",
-	"Campus South Athletic Field",
-	"Ratner Competition and Auxiliar",
-	"Ratner Competition and Auxiliar",
-	"Ratner Dance Studio",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Multi-Purpose Room & Marti",
-	"HCFH Multi-Purpose Room & Marti",
-	"HCFH UL Balcony",
-}
-var validVenCol = []string{
-	"Turf",
-	"Track",
-	"Tennis",
-	"South Field",
-	"Competition Gymnasium",
-	"Auxiliary Gymnasium",
-	"Dance Studio",
-	"Track",
-	"Ct 1",
-	"Ct 2",
-	"Ct 3",
-	"Ct 4",
-	"Martial Arts",
-	"MP",
-	"Balcony",
 }
 
 // global variables

@@ -41,42 +41,6 @@ var venueChecks = [...]VenueCheckType{
 	{VenId: "15", VenName: "HCFH Upper Level - Balcony", DateChkRoutine: 1},
 }
 
-var validVenName = []string{
-	"Stagg - Turf Field",
-	"Stagg - Track",
-	"Stagg - Tennis Court",
-	"Campus South Field",
-	"Ratner - Competition Gym",
-	"Ratner - Auxillary Gym",
-	"Ratner - Dance Studio",
-	"HCFH Upper Level - Track",
-	"HCFH Upper Level - Court 1",
-	"HCFH Upper Level - Court 2",
-	"HCFH Upper Level - Court 3",
-	"HCFH Upper Level - Court 4",
-	"HCFH - Martial Arts Room",
-	"HCFH - Multi-purpose Room",
-	"HCFH Upper Level - Balcony",
-}
-
-var validVenCol = []string{
-	"Turf",
-	"Track",
-	"Tennis",
-	"South Field",
-	"Competition Gymnasium",
-	"Auxiliary Gymnasium",
-	"Dance Studio",
-	"Track",
-	"Ct 1",
-	"Ct 2",
-	"Ct 3",
-	"Ct 4",
-	"Martial Arts",
-	"MP",
-	"Balcony",
-}
-
 // global variables
 var fileID string
 var fileWithExport string
