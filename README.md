@@ -24,7 +24,8 @@ need to pass the venue id and the date where times
 
  
 ## hardcoded venue names
-this venue names will return the requested dates
+this venue names will return the requested dates.
+only used in the CLI version of the program
 ```
 var validVenName = []string{
 	"Stagg - Turf Field",
@@ -45,6 +46,32 @@ var validVenName = []string{
 }
 ```
 
+## Hardcoded venues
+This will eventually be in a database.
+The object VenueChecks is what will be read ouit.
+For now, the venues are hard coded. Simply replace the 
+VenId: tag with the uuid of the venues.
+DateChkRoutine: tag is which date check should be used to make it generic. Right now, only =1 is valid and used for UC spreadsheet.
+```
+var venueChecks = [...]VenueCheckType{
+	{VenId: "1", VenName: "Stagg - Turf Field", DateChkRoutine: 1},
+	{VenId: "2", VenName: "Stagg - Track", DateChkRoutine: 1},
+	{VenId: "3", VenName: "Stagg - Tennis Court", DateChkRoutine: 1},
+	{VenId: "4", VenName: "Campus South Field", DateChkRoutine: 1},
+	{VenId: "5", VenName: "Ratner - Competition Gym", DateChkRoutine: 1},
+	{VenId: "6", VenName: "Ratner - Auxillary Gym", DateChkRoutine: 1},
+	{VenId: "7", VenName: "Ratner - Dance Studio", DateChkRoutine: 1},
+	{VenId: "8", VenName: "HCFH Upper Level - Track", DateChkRoutine: 1},
+	{VenId: "9", VenName: "HCFH Upper Level - Court 1", DateChkRoutine: 1},
+	{VenId: "10", VenName: "HCFH Upper Level - Court 2", DateChkRoutine: 1},
+	{VenId: "11", VenName: "HCFH Upper Level - Court 3", DateChkRoutine: 1},
+	{VenId: "12", VenName: "HCFH Upper Level - Court 4", DateChkRoutine: 1},
+	{VenId: "13", VenName: "HCFH - Martial Arts Room", DateChkRoutine: 1},
+	{VenId: "14", VenName: "HCFH - Multi-purpose Room", DateChkRoutine: 1},
+	{VenId: "15", VenName: "HCFH Upper Level - Balcony", DateChkRoutine: 1},
+}
+
+```
 
 ## Start up 
 1. Download the repo
@@ -57,9 +84,10 @@ var validVenName = []string{
 ## Sample url's to test
 In a tab in visual studio or your browser try the following routes
 1. for available dates
-http://localhost:5021/venue_uc/free-dates?ven-id="2"
-2. for times and if free for a specific 
-http://localhost:5021/venue_uc/free-times?ven-id="2"&date="12/10/2026"
+`http://localhost:5021/venue_uc/free-dates?ven-id="2"`
+2. for times and if free for a specific venue
+note the format of the date string
+`http://localhost:5021/venue_uc/free-times?ven-id="2"&date="12/10/2026"`
 
 # Object returned - free times
 Note that the object at the top leve returns
@@ -101,32 +129,6 @@ type DateEntryOnlyType struct {
 	// just the date when requesting dates from the spreadsheet
 	DateStrEPOCH     int64  `json:"dateEPOCH"`
 	DateStrFormatted string `json:"dateFormatted"`
-}
-
-```
-
-# Hardcoded venues
-This will eventually be in a database.
-The object VenueChecks is what will be read ouit.
-For now, the venues are hard coded. Simply replace the 
-VenId: tag with the uuid of the venues.
-```
-var venueChecks = [...]VenueCheckType{
-	{VenId: "1", VenName: "Stagg - Turf Field", DateChkRoutine: 1},
-	{VenId: "2", VenName: "Stagg - Track", DateChkRoutine: 1},
-	{VenId: "3", VenName: "Stagg - Tennis Court", DateChkRoutine: 1},
-	{VenId: "4", VenName: "Campus South Field", DateChkRoutine: 1},
-	{VenId: "5", VenName: "Ratner - Competition Gym", DateChkRoutine: 1},
-	{VenId: "6", VenName: "Ratner - Auxillary Gym", DateChkRoutine: 1},
-	{VenId: "7", VenName: "Ratner - Dance Studio", DateChkRoutine: 1},
-	{VenId: "8", VenName: "HCFH Upper Level - Track", DateChkRoutine: 1},
-	{VenId: "9", VenName: "HCFH Upper Level - Court 1", DateChkRoutine: 1},
-	{VenId: "10", VenName: "HCFH Upper Level - Court 2", DateChkRoutine: 1},
-	{VenId: "11", VenName: "HCFH Upper Level - Court 3", DateChkRoutine: 1},
-	{VenId: "12", VenName: "HCFH Upper Level - Court 4", DateChkRoutine: 1},
-	{VenId: "13", VenName: "HCFH - Martial Arts Room", DateChkRoutine: 1},
-	{VenId: "14", VenName: "HCFH - Multi-purpose Room", DateChkRoutine: 1},
-	{VenId: "15", VenName: "HCFH Upper Level - Balcony", DateChkRoutine: 1},
 }
 
 ```
