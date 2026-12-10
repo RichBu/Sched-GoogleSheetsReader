@@ -84,10 +84,10 @@ var venueChecks = [...]VenueCheckType{
 ## Sample url's to test
 In a tab in visual studio or your browser try the following routes
 1. for available dates
-`http://localhost:5021/venue_uc/free-dates?ven-id="2"`
+```http://localhost:5021/venue_uc/free-dates?ven-id="2"```
 2. for times and if free for a specific venue
 note the format of the date string
-`http://localhost:5021/venue_uc/free-times?ven-id="2"&date="12/10/2026"`
+```http://localhost:5021/venue_uc/free-times?ven-id="2"&date="12/10/2026"```
 
 # Object returned - free times
 Note that the object at the top leve returns
