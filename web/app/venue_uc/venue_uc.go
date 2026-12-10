@@ -421,8 +421,6 @@ func checkVenID(venID string) bool {
 
 func readXLSX(url string) (*excelize.File, error) {
 	// read XLSX file
-	fmt.Println("-----------------------------------")
-	fmt.Println("XLSX file")
 	resp, err := http.Get(url)
 	if err != nil {
 		fmt.Println("Error in http Get")
@@ -430,7 +428,6 @@ func readXLSX(url string) (*excelize.File, error) {
 	}
 	defer resp.Body.Close()
 
-	fmt.Println("Status Code = " + strconv.Itoa(resp.StatusCode))
 	if resp.StatusCode != http.StatusOK {
 		fmt.Println("Status error code")
 		panic(fmt.Sprintf("unexpected status code: %d", resp.StatusCode))
@@ -545,7 +542,6 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 			foundShtName = sheet //orig sheet name
 			foundShtNum = sheetNum
 			slog.Debug("Sheet name match : " + foundShtName)
-			fmt.Println("Sheet name match : " + foundShtName)
 
 			// now search thru all of the column names to see if there is a match
 			//now find the column
@@ -567,7 +563,6 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 			for colLp {
 				//get the column name
 				cellColName, _ := excelize.CoordinatesToCellName(cellColNameCol, 3)
-				//fmt.Println("searching : " + cellColName)
 				cellValue, err := f.GetCellValue(foundShtName, cellColName)
 				if err != nil {
 					slog.Error("Error getting cell value for cell col name")
@@ -646,14 +641,11 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 			break
 		}
 	} //sheets loop
-	//RPB-Debug
-	//fmt.Println("Debug - out of sheets loop")
 
 	if foundShtNum == -1 {
 		slog.Error("readTimesCol - no sheet name match")
 		return nil
 	} else {
-		//fmt.Println("-- Sheet name match : " + foundShtName)
 		if !foundShtCol {
 			slog.Error("Matched on sheet name but no match on column name")
 		}
@@ -668,7 +660,6 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 	}
 
 	dateCompFormatted := dateInParsed.Format(outFmt)
-	fmt.Println("Date compare formatted : " + dateCompFormatted)
 
 	// print the results
 	slog.Debug("Results found:")
@@ -681,7 +672,6 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 	//loop thru and find the match
 	dmatchRecNum := -1
 	for dateValRecNum, dateValRec := range foundDatesVal {
-		fmt.Println("date vale = " + dateValRec)
 		if dateValRec == dateCompFormatted {
 			dmatchRecNum = dateValRecNum
 			break
@@ -879,7 +869,6 @@ func readDates(url string, venMame string) *DatesFoundType {
 		slog.Error("readTimesCol - no sheet name match")
 		return nil
 	} else {
-		//fmt.Println("-- Sheet name match : " + foundShtName)
 		if !foundShtCol {
 			slog.Error("Matched on sheet name but no match on column name")
 		}
@@ -1000,7 +989,6 @@ func readXLSX_full(url string) {
 		for colLp {
 			//get the column name
 			cellColName, _ := excelize.CoordinatesToCellName(cellColNameCol, 3)
-			//fmt.Println("searching : " + cellColName)
 			cellValue, err := f.GetCellValue(sheet, cellColName)
 			if err != nil {
 				slog.Error("Error getting cell value for cell col name")
@@ -1169,7 +1157,6 @@ func SearchTimes_01(venName string, dateSearch string) (*TimeColType, bool, erro
 	if !found {
 		faultDescStr := "Can not find //docs"
 		log.Fatal(faultDescStr)
-		fmt.Println("-------- #1 ------")
 		timeColRec := new(TimeColType)
 		timeColRec.FoundValidTimes = false
 		timeColRec.FaultDesc = faultDescStr
@@ -1181,7 +1168,6 @@ func SearchTimes_01(venName string, dateSearch string) (*TimeColType, bool, erro
 	if !found {
 		faultDescStr := "Can not find start delimiter"
 		log.Fatal(faultDescStr)
-		fmt.Println("-------- #2 ------")
 		timeColRec := new(TimeColType)
 		timeColRec.FoundValidTimes = false
 		timeColRec.FaultDesc = faultDescStr
@@ -1193,7 +1179,6 @@ func SearchTimes_01(venName string, dateSearch string) (*TimeColType, bool, erro
 	if !found {
 		faultDescStr := "ending delimiter not found"
 		log.Fatal(faultDescStr)
-		fmt.Println("-------- #3 ------")
 		timeColRec := new(TimeColType)
 		timeColRec.FoundValidTimes = false
 		timeColRec.FaultDesc = faultDescStr
@@ -1216,7 +1201,6 @@ func SearchTimes_01(venName string, dateSearch string) (*TimeColType, bool, erro
 
 	fileID = fileExportParse + "/export?format=csv"
 
-	//url := fmt.Sprintf("https://google.com", fileID)
 	url := fileID
 	slog.Info("File url       : " + url)
 
@@ -1225,11 +1209,11 @@ func SearchTimes_01(venName string, dateSearch string) (*TimeColType, bool, erro
 
 	dateEnteredStr := ""
 	dateEnteredStr = dateSearch
-	fmt.Print("--" + dateEnteredStr + "--")
 
 	// timeColRec := readTimesCol(urlXLSX, vendNameStr, "11/18/2026")
 	timeColRec := readTimesCol(urlXLSX, venName, dateEnteredStr)
-	PrintTimesCol(*timeColRec)
+	// only call the routine if debugging
+	//PrintTimesCol(*timeColRec)
 
 	timeColRec.FoundValidTimes = false
 	if len(timeColRec.DateEntries) > 0 {
@@ -1261,7 +1245,6 @@ func Handler_FreeTimes(ctx *gin.Context) {
 
 	if foundVenue {
 		// the venue has a search routine
-		fmt.Println("-------- found the venue ------")
 		timeColRec, foundTimes, _ := SearchTimes_01(venueCheck.VenName, dateSearch)
 		if foundTimes {
 			timeColRec.FoundValidTimes = true
@@ -1269,7 +1252,6 @@ func Handler_FreeTimes(ctx *gin.Context) {
 		ctx.JSON(http.StatusOK, timeColRec)
 	} else {
 		// venue does not have any free time tracking
-		fmt.Println("-------- venue not found ------")
 		timeColRec := new(TimeColType)
 		timeColRec.FoundValidTimes = false
 		ctx.JSON(http.StatusOK, timeColRec)
