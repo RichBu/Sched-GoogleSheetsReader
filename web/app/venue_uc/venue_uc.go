@@ -17,23 +17,30 @@ import (
 
 var fileFullName string = "https://docs.google.com/spreadsheets/d/15m0IGXTTWvHp71oFVmnbmRnbfsA__wYP6j9HrqotfGY/edit?gid=1360672913#gid=1360672913"
 
-var validVenId = []string{
-	"1",
-	"2",
-	"3",
-	"4",
-	"5",
-	"6",
-	"7",
-	"8",
-	"9",
-	"10",
-	"11",
-	"12",
-	"13",
-	"14",
-	"15",
+type VenueCheckType struct {
+	VenId          string `json:"venid"` //uuid of venue
+	VenName        string `json:"venname"`
+	DateChkRoutine int    `json:"datechkroutine"` //what routine to use
 }
+
+var venueChecks = [...]VenueCheckType{
+	{VenId: "1", VenName: "Stagg - Turf Field", DateChkRoutine: 1},
+	{VenId: "2", VenName: "Stagg - Track", DateChkRoutine: 1},
+	{VenId: "3", VenName: "Stagg - Tennis Court", DateChkRoutine: 1},
+	{VenId: "4", VenName: "Campus South Field", DateChkRoutine: 1},
+	{VenId: "5", VenName: "Ratner - Competition Gym", DateChkRoutine: 1},
+	{VenId: "6", VenName: "Ratner - Auxillary Gym", DateChkRoutine: 1},
+	{VenId: "7", VenName: "Ratner - Dance Studio", DateChkRoutine: 1},
+	{VenId: "8", VenName: "HCFH Upper Level - Track", DateChkRoutine: 1},
+	{VenId: "9", VenName: "HCFH Upper Level - Court 1", DateChkRoutine: 1},
+	{VenId: "10", VenName: "HCFH Upper Level - Court 2", DateChkRoutine: 1},
+	{VenId: "11", VenName: "HCFH Upper Level - Court 3", DateChkRoutine: 1},
+	{VenId: "12", VenName: "HCFH Upper Level - Court 4", DateChkRoutine: 1},
+	{VenId: "13", VenName: "HCFH - Martial Arts Room", DateChkRoutine: 1},
+	{VenId: "14", VenName: "HCFH - Multi-purpose Room", DateChkRoutine: 1},
+	{VenId: "15", VenName: "HCFH Upper Level - Balcony", DateChkRoutine: 1},
+}
+
 var validVenName = []string{
 	"Stagg - Turf Field",
 	"Stagg - Track",
@@ -51,23 +58,7 @@ var validVenName = []string{
 	"HCFH - Multi-purpose Room",
 	"HCFH Upper Level - Balcony",
 }
-var validVenTab = []string{
-	"Stagg Turf Field, Track & Tenni",
-	"Stagg Turf Field, Track & Tenni",
-	"Stagg Turf Field, Track & Tenni",
-	"Campus South Athletic Field",
-	"Ratner Competition and Auxiliar",
-	"Ratner Competition and Auxiliar",
-	"Ratner Dance Studio",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Upper Level",
-	"HCFH Multi-Purpose Room & Marti",
-	"HCFH Multi-Purpose Room & Marti",
-	"HCFH UL Balcony",
-}
+
 var validVenCol = []string{
 	"Turf",
 	"Track",
@@ -93,13 +84,14 @@ var fileShtTabs []string
 
 type DateEntryOnlyType struct {
 	// just the date when requesting dates from the spreadsheet
-	DateStrOrig      string `json:"dateorig"`
-	DateStrFormatted string `json:"dateformatted"`
+	DateStrEPOCH     int64  `json:"dateEPOCH"`
+	DateStrFormatted string `json:"dateFormatted"`
 }
 
 type DatesFoundType struct {
 	// when requesting dates from the spreadsheet
-	DateEntries []DateEntryOnlyType `json:"dateentries"`
+	FoundValidDates bool                `json:"foundValidDates"`
+	DateEntries     []DateEntryOnlyType `json:"dateEntries"`
 }
 
 type TimeEntryType struct {
@@ -114,11 +106,12 @@ type DateEntryType struct {
 }
 
 type TimeColType struct {
-	TabNum      int             `json:"tabnum"`
-	TabName     string          `json:"tabname"`
-	ColName     string          `json:"colname"`
-	DateEntries []DateEntryType `json:"dateentries"`
-	FaultDesc   string          `json:"faultdesc"`
+	FoundValidTimes bool            `json:"foundValidTimes"`
+	TabNum          int             `json:"tabNum"`
+	TabName         string          `json:"tabName"`
+	ColName         string          `json:"colName"`
+	DateEntries     []DateEntryType `json:"dateEntries"`
+	FaultDesc       string          `json:"faultDesc"`
 }
 
 var timeCols []TimeColType
@@ -552,6 +545,7 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 			foundShtName = sheet //orig sheet name
 			foundShtNum = sheetNum
 			slog.Debug("Sheet name match : " + foundShtName)
+			fmt.Println("Sheet name match : " + foundShtName)
 
 			// now search thru all of the column names to see if there is a match
 			//now find the column
@@ -674,6 +668,7 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 	}
 
 	dateCompFormatted := dateInParsed.Format(outFmt)
+	fmt.Println("Date compare formatted : " + dateCompFormatted)
 
 	// print the results
 	slog.Debug("Results found:")
@@ -686,6 +681,7 @@ func readTimesCol(url string, venMame string, dateIn string) *TimeColType {
 	//loop thru and find the match
 	dmatchRecNum := -1
 	for dateValRecNum, dateValRec := range foundDatesVal {
+		fmt.Println("date vale = " + dateValRec)
 		if dateValRec == dateCompFormatted {
 			dmatchRecNum = dateValRecNum
 			break
@@ -860,8 +856,14 @@ func readDates(url string, venMame string) *DatesFoundType {
 					foundDatesVal = append(foundDatesVal, cellDateStr)
 					foundShtCol = true
 
+					layout := "2006-01-02"
+					cellDateEpoch, err2 := time.Parse(layout, cellDateStr)
+					if err2 != nil {
+						log.Fatal(err2)
+					}
+
 					dateEntry := DateEntryOnlyType{
-						DateStrOrig:      cellDateVal,
+						DateStrEPOCH:     cellDateEpoch.Unix(),
 						DateStrFormatted: cellDateStr,
 					}
 
@@ -895,6 +897,31 @@ func readDates(url string, venMame string) *DatesFoundType {
 	}
 	return &datesFound
 } // readDates
+
+func searchVenue(venId string) (*VenueCheckType, bool, error) {
+	// take incoming venid and return
+	// return: struct, found, error
+
+	var outVal VenueCheckType
+	found := false
+	for _, venueCheck := range venueChecks {
+		if venId == venueCheck.VenId {
+			// there is a maatch
+			outVal = *new(VenueCheckType)
+			outVal.VenId = venueCheck.VenId
+			outVal.VenName = venueCheck.VenName
+			outVal.DateChkRoutine = venueCheck.DateChkRoutine
+			found = true
+			break
+		}
+	}
+
+	if found {
+		return &outVal, found, nil
+	} else {
+		return &outVal, found, nil // in the future this will be the error
+	}
+} // search Venue
 
 func readXLSX_full(url string) {
 	// read the full XLSX
@@ -1029,27 +1056,10 @@ func readXLSX_full(url string) {
 				}
 				timeCols[matchRecNum].DateEntries = append(timeCols[matchRecNum].DateEntries, dateEntryRec)
 			}
-
 			cellColNameCol++
-
 		} //column loop
 
 	} //sheets loop
-
-	/*
-		// print out all the timeCols
-		waitKeyPress()
-
-		fmt.Println("Tabs:")
-		fmt.Println(fileShtTabs)
-		fmt.Println("Column names:")
-		fmt.Println(timeCols)
-		timeColsPretty, err := json.MarshalIndent(timeCols, "", " ")
-		if err != nil {
-			fmt.Println("Error marshalling:", err)
-		}
-		fmt.Println(string(timeColsPretty))
-	*/
 
 	waitKeyPress()
 	slog.Debug("Print column format")
@@ -1082,24 +1092,69 @@ func readXLSX_full(url string) {
 	}
 }
 
-// Handler for our uc venues page.
-func Handler(ctx *gin.Context) {
-	ctx.String(http.StatusOK, "UC venues\n")
-}
+func SearchDates_01(venNameIn string) (*DatesFoundType, bool, error) {
+	// Search Dates 01 - for U of C venues
+	// return DatesFoundType, found, & error
 
-// Handler for search uc venues page.
-func Handler_Search(ctx *gin.Context) {
-	slog.Info("Reading an online Google Spreadsheet")
-	//venName := ctx.Param("ven_name")
-	//dateSearch := ctx.Param("date")
+	//split the full name into the spreadsheet ID
+	splitStart := "/d/"
+	splitEnd := "/edit"
 
-	venName := ctx.Query("ven_name")
-	dateSearch := ctx.Query("date")
+	var datesFoundOut *DatesFoundType
 
-	slog.Info("Venue name parm: " + venName)
-	slog.Info("Date to lookup: " + dateSearch)
-	slog.Info("")
-	slog.Info("Full file name : " + fileFullName)
+	//need to cut the //docs
+	_, afterDocs, found := strings.Cut(fileFullName, "//docs")
+	if !found {
+		log.Fatal("Can not find //docs")
+		return datesFoundOut, false, nil
+	}
+
+	//cut at start
+	_, afterStart, found := strings.Cut(afterDocs, splitStart)
+	if !found {
+		log.Fatal("Can not find start delimiter")
+		return datesFoundOut, false, nil
+	}
+
+	//cut the end
+	fileIDparse, _, found := strings.Cut(afterStart, splitEnd)
+	if !found {
+		log.Fatal("ending delimiter not found")
+		return datesFoundOut, false, nil
+	}
+	fileID = fileIDparse
+	slog.Info("File ID        : " + fileID)
+
+	//cut the /edit
+	fileExportParse, _, found := strings.Cut(fileFullName, "/edit")
+	if !found {
+		log.Fatal("ending /edit not found")
+		return datesFoundOut, false, nil
+	}
+	slog.Info("File w/o edit  : " + fileExportParse)
+
+	fileID = fileExportParse + "/export?format=csv"
+
+	//url := fmt.Sprintf("https://google.com", fileID)
+	url := fileID
+	slog.Info("File url       : " + url)
+
+	//create the url for XLSX export
+	urlXLSX := fileExportParse + "/export?format=xlsx"
+
+	// timeColRec := readTimesCol(urlXLSX, vendNameStr, "11/18/2026")
+	datesFound := readDates(urlXLSX, venNameIn)
+	//PrintTimesCol(*timeColRec)
+
+	if datesFound == nil {
+		return datesFound, false, nil
+	}
+
+	return datesFound, true, nil
+} // Search Date 01 - for UC
+
+func SearchTimes_01(venName string, dateSearch string) (*TimeColType, bool, error) {
+	// Search Times for U of C venues
 
 	//strip out all of the double quotes
 	venName = strings.ReplaceAll(venName, "\"", "")
@@ -1112,22 +1167,37 @@ func Handler_Search(ctx *gin.Context) {
 	//need to cut the //docs
 	_, afterDocs, found := strings.Cut(fileFullName, "//docs")
 	if !found {
-		log.Fatal("Can not find //docs")
-		return
+		faultDescStr := "Can not find //docs"
+		log.Fatal(faultDescStr)
+		fmt.Println("-------- #1 ------")
+		timeColRec := new(TimeColType)
+		timeColRec.FoundValidTimes = false
+		timeColRec.FaultDesc = faultDescStr
+		return timeColRec, false, nil
 	}
 
 	//cut at start
 	_, afterStart, found := strings.Cut(afterDocs, splitStart)
 	if !found {
-		log.Fatal("Can not find start delimiter")
-		return
+		faultDescStr := "Can not find start delimiter"
+		log.Fatal(faultDescStr)
+		fmt.Println("-------- #2 ------")
+		timeColRec := new(TimeColType)
+		timeColRec.FoundValidTimes = false
+		timeColRec.FaultDesc = faultDescStr
+		return timeColRec, false, nil
 	}
 
 	//cut the end
 	fileIDparse, _, found := strings.Cut(afterStart, splitEnd)
 	if !found {
-		log.Fatal("ending delimiter not found")
-		return
+		faultDescStr := "ending delimiter not found"
+		log.Fatal(faultDescStr)
+		fmt.Println("-------- #3 ------")
+		timeColRec := new(TimeColType)
+		timeColRec.FoundValidTimes = false
+		timeColRec.FaultDesc = faultDescStr
+		return timeColRec, false, nil
 	}
 	fileID = fileIDparse
 	slog.Info("File ID        : " + fileID)
@@ -1135,8 +1205,12 @@ func Handler_Search(ctx *gin.Context) {
 	//cut the /edit
 	fileExportParse, _, found := strings.Cut(fileFullName, "/edit")
 	if !found {
-		log.Fatal("ending /edit not found")
-		return
+		faultDescStr := "ending /edit not found"
+		log.Fatal(faultDescStr)
+		timeColRec := new(TimeColType)
+		timeColRec.FoundValidTimes = false
+		timeColRec.FaultDesc = faultDescStr
+		return timeColRec, false, nil
 	}
 	slog.Info("File w/o edit  : " + fileExportParse)
 
@@ -1148,98 +1222,100 @@ func Handler_Search(ctx *gin.Context) {
 
 	//create the url for XLSX export
 	urlXLSX := fileExportParse + "/export?format=xlsx"
-	vendNameStr := validVenName[1]
-
-	vendNameStr = venName //param sent in
 
 	dateEnteredStr := ""
 	dateEnteredStr = dateSearch
 	fmt.Print("--" + dateEnteredStr + "--")
 
 	// timeColRec := readTimesCol(urlXLSX, vendNameStr, "11/18/2026")
-	timeColRec := readTimesCol(urlXLSX, vendNameStr, dateEnteredStr)
+	timeColRec := readTimesCol(urlXLSX, venName, dateEnteredStr)
 	PrintTimesCol(*timeColRec)
 
-	//ctx.String(http.StatusOK, "search uv venues\n")
-	ctx.JSON(http.StatusOK, timeColRec)
-} // Handler_Search
+	timeColRec.FoundValidTimes = false
+	if len(timeColRec.DateEntries) > 0 {
+		timeColRec.FoundValidTimes = true
+	}
+	return timeColRec, timeColRec.FoundValidTimes, nil
+} // Search Times 01
+
+// Handler for our uc venues page.
+func Handler(ctx *gin.Context) {
+	ctx.String(http.StatusOK, "UC venues\n")
+}
 
 // Handler for search uc venues page.
-func Handler_Dates(ctx *gin.Context) {
-	slog.Info("Reading an online Google Spreadsheet - Dates")
-	//venName := ctx.Param("ven_name")
-	//dateSearch := ctx.Param("date")
+func Handler_FreeTimes(ctx *gin.Context) {
+	slog.Info("Reading an online Google Spreadsheet")
 
-	venNameIn := ctx.Query("ven_name")
+	venIdIn := ctx.Query("ven-id")
+	venIdIn = strings.ReplaceAll(venIdIn, "\"", "")
 	dateSearch := ctx.Query("date")
 
-	slog.Info("Venue name parm: " + venNameIn)
+	slog.Info("Venue id parm  : " + venIdIn)
+	slog.Info("Date to lookup : " + dateSearch)
 	slog.Info("")
 	slog.Info("Full file name : " + fileFullName)
 
-	//strip out all of the double quotes
-	venNameIn = strings.ReplaceAll(venNameIn, "\"", "")
-	dateSearch = strings.ReplaceAll(dateSearch, "\"", "")
+	//find out venue id has dates
+	venueCheck, foundVenue, _ := searchVenue(venIdIn)
 
-	//split the full name into the spreadsheet ID
-	splitStart := "/d/"
-	splitEnd := "/edit"
+	if foundVenue {
+		// the venue has a search routine
+		fmt.Println("-------- found the venue ------")
+		timeColRec, foundTimes, _ := SearchTimes_01(venueCheck.VenName, dateSearch)
+		if foundTimes {
+			timeColRec.FoundValidTimes = true
+		}
+		ctx.JSON(http.StatusOK, timeColRec)
+	} else {
+		// venue does not have any free time tracking
+		fmt.Println("-------- venue not found ------")
+		timeColRec := new(TimeColType)
+		timeColRec.FoundValidTimes = false
+		ctx.JSON(http.StatusOK, timeColRec)
+	}
+} // Handler_FreeTimes
 
-	//need to cut the //docs
-	_, afterDocs, found := strings.Cut(fileFullName, "//docs")
-	if !found {
-		log.Fatal("Can not find //docs")
-		return
+// Handler for search uc venue for available dates.
+func Handler_FreeDates(ctx *gin.Context) {
+	slog.Info("Reading an online Google Spreadsheet - Dates")
+
+	venIdIn := ctx.Query("ven-id")
+	venIdIn = strings.ReplaceAll(venIdIn, "\"", "")
+
+	slog.Info("Venue Id parm  : " + venIdIn)
+	slog.Info("")
+	slog.Info("Full file name : " + fileFullName)
+
+	//find out venue id has dates
+	venueCheck, found, _ := searchVenue(venIdIn)
+
+	if found {
+		// a venue was found so can search on dates
+		slog.Info("Venue name     : " + venueCheck.VenName)
+		slog.Info("Chk date rou   : " + strconv.Itoa(venueCheck.DateChkRoutine))
+
+		// the venue_Check struct has field that tells which routine should be used
+		switch venueCheck.DateChkRoutine {
+		case 1:
+			// on the following call, not doing anything with
+			// bool whether there was a hit or not
+			datesFound, _, _ := SearchDates_01(venueCheck.VenName)
+			datesFound.FoundValidDates = true
+			ctx.JSON(http.StatusOK, datesFound)
+		default:
+			datesFound := new(DatesFoundType)
+			datesFound.FoundValidDates = false
+			ctx.JSON(http.StatusOK, datesFound)
+		}
+	} else {
+		// no venue found, so just leave with a fault
+		datesFound := new(DatesFoundType)
+		datesFound.FoundValidDates = false
+		ctx.JSON(http.StatusOK, datesFound)
 	}
 
-	//cut at start
-	_, afterStart, found := strings.Cut(afterDocs, splitStart)
-	if !found {
-		log.Fatal("Can not find start delimiter")
-		return
-	}
-
-	//cut the end
-	fileIDparse, _, found := strings.Cut(afterStart, splitEnd)
-	if !found {
-		log.Fatal("ending delimiter not found")
-		return
-	}
-	fileID = fileIDparse
-	slog.Info("File ID        : " + fileID)
-
-	//cut the /edit
-	fileExportParse, _, found := strings.Cut(fileFullName, "/edit")
-	if !found {
-		log.Fatal("ending /edit not found")
-		return
-	}
-	slog.Info("File w/o edit  : " + fileExportParse)
-
-	fileID = fileExportParse + "/export?format=csv"
-
-	//url := fmt.Sprintf("https://google.com", fileID)
-	url := fileID
-	slog.Info("File url       : " + url)
-
-	//create the url for XLSX export
-	urlXLSX := fileExportParse + "/export?format=xlsx"
-	//search for venue name
-	vendNameStr := validVenName[1]
-
-	vendNameStr = venNameIn //param sent in
-
-	dateEnteredStr := ""
-	dateEnteredStr = dateSearch
-	fmt.Print("--" + dateEnteredStr + "--")
-
-	// timeColRec := readTimesCol(urlXLSX, vendNameStr, "11/18/2026")
-	datesFound := readDates(urlXLSX, vendNameStr)
-	//PrintTimesCol(*timeColRec)
-
-	//ctx.String(http.StatusOK, "search uv venues\n")
-	ctx.JSON(http.StatusOK, datesFound)
-} // Handler_Dates
+} // Handler_FreeDates
 
 // to add
 // search venue id is

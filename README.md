@@ -8,10 +8,20 @@ Reads an online Google Sheet and parses it
 The app starts up and runs as a web server on port 5021. There are some test venues hardcoded into the code. 
 
 ## routes
-as of 12/6/2026, the route working is:
-/venue_uc/search?ven_name=""&date=""
+These route take a vendor id and then look up what search routine to use. Then, it returns all the dates that are found or the times for a specific date
+as of 12/9/2026, the routes working are:
 
-this is for venues at U of C. Working on routes for search by venue id and searing database for the venue name
+### free-dates
+give the free dates for a venue
+need to pass the venue id
+this route then returns all the dates where free times are available 
+/venue_uc/free-dates?ven-id=""
+
+### free-times
+give the free times for a specific day
+need to pass the venue id and the date where times 
+/venue_uc/free-times?ven-id=""&date=""
+
  
 ## hardcoded venue names
 this venue names will return the requested dates
@@ -43,10 +53,11 @@ var validVenName = []string{
 4. might get warning if make ip port available, if so pick yes
 
 ## Sample url's to test
-1. in a tab in visual studio or your browser try:
-http://localhost:5021/venue_uc/search?ven_name="Stagg - Tennis Court" &date="12/10/2026"
-2. for dates
-http://localhost:5021/venue_uc/dates?ven_name="Stagg - Tennis Court"
+In a tab in visual studio or your browser try the following routes
+1. for available dates
+http://localhost:5021/venue_uc/free-dates?ven-id="2"
+2. for times and if free for a specific 
+http://localhost:5021/venue_uc/free-times?ven-id="2"&date="12/10/2026"
 
 # Object returned
 ```
